@@ -12,14 +12,16 @@
 set -euo pipefail
 
 DUMP=${1:?dump dir with auth.sql and public.sql}
-SUPA=${2:-/opt/supabase}
+SUPA=${2:-/opt/stacks/pumpdiary-supabase}
 HERE=$(cd "$(dirname "$0")" && pwd)
+
+DB_CONTAINER=${PD_DB_CONTAINER:-pumpdiary-db}
 
 PGPASSWORD=$(grep '^POSTGRES_PASSWORD=' "$SUPA/.env" | cut -d= -f2-)
 export PGPASSWORD
 
 psql_db() {
-  docker exec -i -e PGPASSWORD supabase-db \
+  docker exec -i -e PGPASSWORD "$DB_CONTAINER" \
     psql -h 127.0.0.1 -U supabase_admin -d postgres -X -q -v ON_ERROR_STOP=1 "$@"
 }
 

@@ -1,109 +1,48 @@
 # Self-hosting PumpDiary
 
-Runs the web app and Supabase on one Linux server with Docker.
+The app runs on a VPS next to a self-hosted Supabase. The server side
+(Docker stacks, reverse proxy, secrets, backups) is kept with the server's
+own configuration, outside this repo. This folder holds what the app side
+provides.
 
-```
-Internet ──443──> Caddy ─┬─> web (Next.js)          127.0.0.1:3000
-                         └─> Supabase API gateway   127.0.0.1:8000
-                               auth · rest · storage · db · studio
-```
+## App
 
-- `APP_DOMAIN` serves the site, `API_DOMAIN` serves `/auth/v1`, `/rest/v1`
-  and `/storage/v1` only. Studio is not public: open it through
-  `ssh -L 8000:127.0.0.1:8000 <server>` and http://localhost:8000.
-- Realtime, Edge Functions and the Supavisor pooler are not started.
-- Sign-up stays open with email autoconfirm, as on the cloud project, so
-  no SMTP is set up. Configure SMTP in `/opt/supabase/.env` before adding
-  password reset or email confirmation.
+- Node 24. Build `npm ci && npm run build`, run `node server.js` from the
+  standalone output (`.next/standalone`, plus `.next/static` and `public/`
+  copied next to it). `PORT` and `HOSTNAME` pick the address.
+- Health check: `GET /api/healthz` answers `{"ok":true}` with 200 when the
+  Supabase API and the database answer, 503 otherwise.
+- Build-time env (inlined into the browser bundle):
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+  (an `sb_publishable_...` key), `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+- Runtime env: the three above, plus `YOUTUBE_API_KEY`, `ANTHROPIC_API_KEY`,
+  `AI_CREDIT_USD`.
 
-Server needs: Ubuntu/Debian, 4 GB RAM or more, Docker Engine with the
-compose plugin (v2.24+, for `!override`), git, and ports 22/80/443 open.
+## Supabase
 
-## 1. Server
+`supabase/` installs Supabase's own docker setup at a pinned commit, with an
+override that turns off what the app does not use (Realtime, Edge
+Functions, Supavisor). The app uses Auth (email + password, sign-up with
+autoconfirm), PostgREST (tables and RPC) and Storage (standard uploads,
+signed URLs, public objects; no resumable uploads, no image transforms).
 
-```bash
-# as root or with sudo
-apt-get update && apt-get install -y git ufw
-curl -fsSL https://get.docker.com | sh
-ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw enable
-git clone <repo-url> /opt/pumpdiary
-```
+## Moving the data off Supabase Cloud
 
-Point DNS A records for `APP_DOMAIN` and `API_DOMAIN` at the server.
+1. `migrate/dump-cloud.sh [out-dir]` on a dev machine with Docker. Reads
+   `SUPABASE_DB_URL` from `.env.local`. Writes `auth.sql` (auth.users and
+   auth.identities), `public.sql` (every public table) and `counts.txt`.
+2. `migrate/apply-migrations.sh [stack-dir]` on the server: builds the
+   schema from `supabase/migrations/` on a fresh database.
+3. `migrate/restore-data.sh <dump-dir> [stack-dir]` on the server: loads the
+   dump in one transaction with triggers off, then prints row counts and
+   the difference from `counts.txt`.
+4. `migrate/copy-storage.mjs`: copies every bucket and file through the
+   Storage API (`SOURCE_URL`/`SOURCE_KEY` to `TARGET_URL`/`TARGET_KEY`,
+   service keys), with `--dry-run` to list first. Safe to re-run.
 
-## 2. Supabase
+Steps 2 and 3 run `psql` in the database container (`PD_DB_CONTAINER`,
+default `pumpdiary-db`) with `POSTGRES_PASSWORD` from the stack's `.env`
+(default stack dir `/opt/stacks/pumpdiary-supabase`).
 
-```bash
-/opt/pumpdiary/deploy/supabase/setup.sh <APP_DOMAIN> <API_DOMAIN>
-cd /opt/supabase && docker compose pull && docker compose up -d
-docker compose ps        # all services healthy
-```
-
-Secrets are generated into `/opt/supabase/.env` (mode 600). Keep a copy of
-that file somewhere safe: the keys in it sign every session.
-
-## 3. Schema and data
-
-On a dev machine (reads `SUPABASE_DB_URL` from `.env.local`):
-
-```bash
-deploy/migrate/dump-cloud.sh            # -> ~/pumpdiary-migration
-scp -r ~/pumpdiary-migration <server>:/root/
-```
-
-On the server:
-
-```bash
-cd /opt/pumpdiary
-deploy/migrate/apply-migrations.sh
-deploy/migrate/restore-data.sh /root/pumpdiary-migration
-```
-
-`restore-data.sh` prints row counts and the difference from the cloud
-counts. Only `storage.objects` may differ at this point.
-
-Storage files, from a dev machine with a tunnel open
-(`ssh -L 8000:127.0.0.1:8000 <server>`):
-
-```bash
-SOURCE_URL=https://<ref>.supabase.co SOURCE_KEY=<cloud service key> \
-TARGET_URL=http://127.0.0.1:8000     TARGET_KEY=<SUPABASE_SECRET_KEY from /opt/supabase/.env> \
-node deploy/migrate/copy-storage.mjs --dry-run   # then again without --dry-run
-```
-
-Users keep their passwords but have to sign in again (new signing keys).
-
-## 4. Web app and Caddy
-
-```bash
-cd /opt/pumpdiary
-cp deploy/.env.example deploy/.env && chmod 600 deploy/.env   # fill it in
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
-```
-
-Add `https://<APP_DOMAIN>` to the authorized JavaScript origins of the
-Google OAuth client (YouTube upload/delete).
-
-## 5. Backups
-
-```bash
-crontab -e
-30 3 * * * /opt/pumpdiary/deploy/backup.sh >> /var/log/pumpdiary-backup.log 2>&1
-```
-
-Copy `/var/backups/pumpdiary` off the server as well.
-
-## Updating
-
-```bash
-cd /opt/pumpdiary && git pull
-docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
-```
-
-New files in `supabase/migrations/` are applied by hand:
-
-```bash
-docker exec -i -e PGPASSWORD=... supabase-db \
-  psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 --single-transaction \
-  < supabase/migrations/00xx_name.sql
-```
+Users keep their passwords but sign in again after the switch. Clients
+that talk to Supabase directly (the iPhone app) need the new URL and key.

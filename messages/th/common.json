@@ -16,7 +16,8 @@
     "addScore": "เพิ่มคะแนน",
     "menu": "เมนู",
     "account": "เมนูบัญชี",
-    "signedInAs": "เข้าสู่ระบบเป็น"
+    "signedInAs": "เข้าสู่ระบบเป็น",
+    "photos": "อัปโหลดรูปอื่นๆ"
   },
   "language": {
     "switchLabel": "เปลี่ยนภาษา"

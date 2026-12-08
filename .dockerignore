@@ -1,0 +1,16 @@
+.git
+.next
+node_modules
+.env*
+.idea
+.vscode
+.vercel
+.qwen
+docs
+deploy
+supabase
+scripts
+*.md
+npm-debug.log*
+Dockerfile
+.dockerignore

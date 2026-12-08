@@ -1,0 +1,20 @@
+# Layered on top of Supabase's own docker/docker-compose.yml (see setup.sh).
+#
+# - The API gateway only listens on 127.0.0.1; Caddy is the public entry.
+#   (Docker-published ports bypass ufw, so nothing else may bind 0.0.0.0.)
+# - Services the app does not use are parked behind a profile so they never
+#   start: Realtime, Edge Functions and the Supavisor pooler.
+
+services:
+  api-gw:
+    ports: !override
+      - "127.0.0.1:8000:8000/tcp"
+
+  realtime:
+    profiles: ["unused"]
+
+  functions:
+    profiles: ["unused"]
+
+  supavisor:
+    profiles: ["unused"]

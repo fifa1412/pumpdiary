@@ -1,0 +1,22 @@
+# Public entry point. Caddy gets and renews the TLS certificates itself.
+# APP_DOMAIN and API_DOMAIN come from deploy/.env.
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Only the Supabase APIs the app calls are public. Studio and the rest
+	# stay reachable through an SSH tunnel to 127.0.0.1:8000.
+	@supabase path /auth/v1/* /rest/v1/* /storage/v1/*
+	handle @supabase {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	handle {
+		respond 404
+	}
+}

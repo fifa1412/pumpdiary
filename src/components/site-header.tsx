@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ClipboardList, Gamepad2, LayoutGrid, LogOut, Menu, Music, Plus, Trophy, Video, X,
+  ClipboardList, Gamepad2, Images, LayoutGrid, LogOut, Menu, Music, Plus, Trophy, Video, X,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 type NavItem = {
   href: string;
-  label: "myScores" | "overview" | "videos" | "songs" | "leaderboard" | "cabinets";
+  label: "myScores" | "overview" | "videos" | "photos" | "songs" | "leaderboard" | "cabinets";
   icon: LucideIcon;
   /** Also active on these path prefixes. */
   also?: string[];
@@ -30,6 +30,7 @@ const NAV: NavItem[] = [
   { href: "/dashboard", label: "myScores", icon: ClipboardList, signedIn: true },
   { href: "/overview", label: "overview", icon: LayoutGrid, signedIn: true },
   { href: "/dashboard/videos", label: "videos", icon: Video, signedIn: true },
+  { href: "/photos", label: "photos", icon: Images, signedIn: true },
   { href: "/songs", label: "songs", icon: Music },
   { href: "/leaderboard", label: "leaderboard", icon: Trophy, also: ["/charts/"] },
 ];

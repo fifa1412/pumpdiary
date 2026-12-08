@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { ACCEPTED_IMAGE_TYPES, decodeHeic, IMAGE_INPUT_ACCEPT, isHeicFile, resizeImage, todayLocalDate, validCalendarDate } from "@/lib/images/prepare-image";
 import { readScreenshotWithAi } from "@/lib/scores/ai-read-client";
 import { DEFAULT_GAME_VERSION, gameVersionLabel, gameVersionTone, gradeFromScore, gradesFor, gradesFromScore, MAX_SCORE, type GameVersion } from "@/lib/scores/game-versions";
 import { scoreLabel } from "@/lib/scores/label";
@@ -61,83 +62,12 @@ export type EditableScore = {
   screenshotUrl: string | null;
 };
 
-const MAX_SCREENSHOT_BYTES = 5 * 1024 * 1024;
-const ACCEPTED_IMAGE_TYPES = ["image/webp", "image/jpeg", "image/png"];
 const YOUTUBE_URL =
   /^https:\/\/(?:www\.)?youtube\.com\/watch\?v=[A-Za-z0-9_-]+(?:&[^\s]*)?$/i;
 const YOUTUBE_SHORT_URL =
   /^https:\/\/youtu\.be\/[A-Za-z0-9_-]+(?:\?[^\s]*)?$/i;
 const YOUTUBE_SHORTS_URL =
   /^https:\/\/(?:www\.)?youtube\.com\/shorts\/[A-Za-z0-9_-]+(?:\?[^\s]*)?$/i;
-
-function todayLocalDate(): string {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function validCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00`);
-  const [year, month, day] = value.split("-").map(Number);
-  return parsed.getFullYear() === year && parsed.getMonth() + 1 === month && parsed.getDate() === day;
-}
-
-function canvasBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality));
-}
-
-async function resizeScreenshot(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("canvas-unavailable");
-    const initialScale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-    let blob: Blob | null = null;
-
-    for (let scale = initialScale; scale >= initialScale * 0.35; scale *= 0.85) {
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-
-      for (const quality of [0.85, 0.75, 0.65, 0.55, 0.45]) {
-        const candidate = await canvasBlob(canvas, quality);
-        if (!candidate || candidate.type !== "image/webp") {
-          throw new Error("webp-conversion-failed");
-        }
-        if (candidate.size <= MAX_SCREENSHOT_BYTES) {
-          blob = candidate;
-          break;
-        }
-      }
-      if (blob) break;
-    }
-    if (!blob || blob.type !== "image/webp" || blob.size > MAX_SCREENSHOT_BYTES) {
-      throw new Error("webp-conversion-failed");
-    }
-
-    return new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "screenshot"}.webp`, {
-      type: "image/webp",
-      lastModified: Date.now(),
-    });
-  } finally {
-    bitmap.close();
-  }
-}
-
-function isHeicFile(file: File): boolean {
-  const type = file.type.toLowerCase();
-  const extension = file.name.toLowerCase().match(/\.(heic|heif)$/)?.[1];
-  return type.startsWith("image/heic") || type.startsWith("image/heif") || Boolean(extension);
-}
-
-async function decodeHeic(file: File): Promise<Blob> {
-  const { heicTo } = await import("heic-to");
-  return heicTo({ blob: file, type: "image/jpeg", quality: 0.92 });
-}
 
 type ScoreGrade = (typeof SCORE_GRADES)[number];
 
@@ -563,7 +493,7 @@ function ScoreEntryFormContent({
         type: decoded.type || (isHeicFile(file) ? "image/jpeg" : file.type),
         lastModified: file.lastModified,
       });
-      const resized = await resizeScreenshot(decodedFile);
+      const resized = await resizeImage(decodedFile);
       setScreenshot(resized);
       setPreviewUrl(URL.createObjectURL(resized));
     } catch {
@@ -766,7 +696,7 @@ function ScoreEntryFormContent({
             <input type="hidden" {...form.register("stepchartId", { valueAsNumber: true })} />
             <div className="space-y-3">
               <Label htmlFor="screenshot">{t("fields.screenshot")}</Label>
-              <Input ref={screenshotInput} id="screenshot" type="file" accept="image/webp,image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
+              <Input ref={screenshotInput} id="screenshot" type="file" accept={IMAGE_INPUT_ACCEPT}
                 disabled={isResizing || isSubmitting} onChange={onScreenshotChange}
                 aria-describedby={screenshotError ? "screenshot-error" : "screenshot-help"}
                 aria-invalid={!!screenshotError} />

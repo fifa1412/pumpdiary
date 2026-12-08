@@ -38,10 +38,11 @@ export async function proxy(request: NextRequest) {
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const isNewScore = pathname === "/scores/new";
   const isOverview = pathname === "/overview";
+  const isPhotos = pathname === "/photos";
   const isNewCabinet = pathname === "/cabinets/new";
   const isEditScore = /^\/scores\/\d+\/edit$/.test(pathname);
   const isAuthPage = pathname === "/login" || pathname === "/register";
-  const redirectPath = !user && (isDashboard || isOverview || isNewScore || isEditScore || isNewCabinet)
+  const redirectPath = !user && (isDashboard || isOverview || isPhotos || isNewScore || isEditScore || isNewCabinet)
     ? "/login"
     : user && isAuthPage
       ? "/dashboard"

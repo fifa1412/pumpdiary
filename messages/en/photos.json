@@ -9,7 +9,7 @@
     "takenOn": "Date taken",
     "takenOnFound": "Read from the photo. You can change it.",
     "takenOnMissing": "This photo has no date. Pick one, or leave it empty.",
-    "resizing": "Preparing screenshot…",
+    "resizing": "Preparing photo…",
     "remove": "Remove photo",
     "submit": "Upload",
     "submitting": "Uploading…",
@@ -53,7 +53,7 @@
     "error": "The photo couldn't be deleted. Please try again."
   },
   "pagination": {
-    "label": "Score history pages",
+    "label": "Photo pages",
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page} of {total}"

@@ -1,0 +1,61 @@
+{
+  "title": "Other photos",
+  "upload": {
+    "heading": "Upload a photo",
+    "file": "Photo",
+    "fileHelp": "WebP, JPEG, PNG, HEIC or HEIF. The date it was taken is read from the photo.",
+    "kind": "Type",
+    "description": "Description (optional)",
+    "takenOn": "Date taken",
+    "takenOnFound": "Read from the photo. You can change it.",
+    "takenOnMissing": "This photo has no date. Pick one, or leave it empty.",
+    "resizing": "Preparing screenshot…",
+    "remove": "Remove photo",
+    "submit": "Upload",
+    "submitting": "Uploading…",
+    "uploaded": "Photo uploaded"
+  },
+  "kinds": {
+    "title": "Title",
+    "session_score": "Session Score",
+    "other": "Other"
+  },
+  "validation": {
+    "fileRequired": "Choose a photo.",
+    "imageType": "Choose a WebP, JPEG, PNG, HEIC, or HEIF image.",
+    "imageProcessing": "Could not process this image. Try another image.",
+    "dateInvalid": "Enter a valid date.",
+    "dateFuture": "The date can't be in the future.",
+    "descriptionLength": "Description must be 500 characters or fewer."
+  },
+  "errors": {
+    "sessionExpired": "Your session expired. Please sign in again.",
+    "upload": "The photo couldn't be uploaded. Please try again."
+  },
+  "list": {
+    "heading": "My photos",
+    "filterLabel": "Filter by type",
+    "all": "All types",
+    "empty": "No photos yet",
+    "noMatches": "No photos of this type yet.",
+    "noDate": "No date",
+    "preview": "View photo",
+    "closePreview": "Close image preview"
+  },
+  "delete": {
+    "button": "Delete photo",
+    "title": "Delete this photo?",
+    "body": "The photo will be removed from PumpDiary and can't be restored.",
+    "cancel": "Cancel",
+    "confirm": "Delete",
+    "deleting": "Deleting…",
+    "deleted": "Photo deleted",
+    "error": "The photo couldn't be deleted. Please try again."
+  },
+  "pagination": {
+    "label": "Score history pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {total}"
+  }
+}

@@ -19,6 +19,7 @@ export default getRequestConfig(async () => {
       scores: (await import(`../../messages/${locale}/scores.json`)).default,
       overview: (await import(`../../messages/${locale}/overview.json`)).default,
       videos: (await import(`../../messages/${locale}/videos.json`)).default,
+      photos: (await import(`../../messages/${locale}/photos.json`)).default,
     },
   };
 });

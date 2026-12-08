@@ -16,7 +16,8 @@
     "addScore": "Add score",
     "menu": "Menu",
     "account": "Account menu",
-    "signedInAs": "Signed in as"
+    "signedInAs": "Signed in as",
+    "photos": "Other photos"
   },
   "language": {
     "switchLabel": "Switch language"
